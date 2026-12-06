@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ผัง Breadboard LAGUS3 พร้อมรูเสียบสาย รายการ IC และตัวจำลอง Morse Code Decoder">
+  <title>ผัง Breadboard LAGUS3</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+  <link rel="stylesheet" href="breadboard.css">
+  <link rel="icon" href="data:,">
+  <script type="module" src="breadboard.mjs"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="page-width masthead">
+      <div>
+        <a class="home-link" href="./" target="_top">← LAGUS3 Morse Decoder</a>
+        <h1>ผังต่อ Breadboard</h1>
+        <p>8 บอร์ด · 24 IC · Arduino Clock 4 Hz</p>
+      </div>
+      <nav aria-label="เอกสารการประกอบ">
+        <a href="#bom">รายการอุปกรณ์</a>
+        <a href="#bench">ตัวจำลอง</a>
+        <button id="print-kit" type="button">พิมพ์ใบงาน / PDF</button>
+      </nav>
+    </div>
+  </header>
+  <main class="page-width">
+    <p id="load-status" class="status" role="status">กำลังโหลดข้อมูลผังและตำแหน่งรูเสียบ…</p>
+    <div id="planner" hidden>
+      <section class="section" aria-labelledby="wiring-title">
+        <div class="section-title">
+          <div>
+            <h2 id="wiring-title">เดินสายทีละบอร์ด</h2>
+            <p>เลือกบอร์ด แล้วกดรหัสสายในตารางเพื่อไฮไลต์ปลายสายทั้งสอง</p>
+          </div>
+          <div class="view-switch" role="group" aria-label="มุมมองผัง">
+            <button id="show-2d" type="button" aria-pressed="true">ผัง 2D</button>
+            <button id="show-3d" type="button" aria-pressed="false">ภาพรวม 3D</button>
+          </div>
+        </div>
+        <div class="board-toolbar">
+          <div id="board-buttons" class="board-buttons" role="group" aria-label="เลือกบอร์ด"></div>
+          <label for="wire-layer">กลุ่มสาย
+            <select id="wire-layer"><option value="">ทุกกลุ่ม</option></select>
+          </label>
+        </div>
+        <p id="view-message" class="status" role="status" hidden></p>
+        <div id="view-2d" class="schematic"><div id="board-drawing"></div></div>
+        <div id="view-3d" class="three-view" hidden>
+          <div class="three-actions" role="group" aria-label="ควบคุมมุมมอง 3D">
+            <button id="orbit-left" type="button" aria-label="หมุนซ้าย">↶</button>
+            <button id="orbit-right" type="button" aria-label="หมุนขวา">↷</button>
+            <button id="zoom-in" type="button" aria-label="ซูมเข้า">＋</button>
+            <button id="zoom-out" type="button" aria-label="ซูมออก">−</button>
+            <button id="reset-view" type="button">ดูทั้งชุด</button>
+            <label class="check"><input id="live-wire" type="checkbox"> แสดงระดับลอจิก</label>
+          </div>
+        </div>
+        <div class="wiring-details">
+          <form id="search-form" role="search">
+            <label for="wire-search">ค้นหารหัสสายหรือชื่อเน็ต</label>
+            <div class="search-group">
+              <input id="wire-search" type="search" placeholder="W25, CLK_4HZ, LED_N">
+              <button type="submit">ค้นหา</button>
+            </div>
+          </form>
+          <div class="wire-actions" role="group" aria-label="เลือกและบันทึกสาย">
+            <button id="prev-wire" type="button" aria-label="สายก่อนหน้า">←</button>
+            <button id="next-wire" type="button" aria-label="สายถัดไป">→</button>
+            <label for="wire-mode" class="sr-only">สายที่แสดงในผัง</label>
+            <select id="wire-mode">
+              <option value="all">ทุกเส้น</option>
+              <option value="single">สายที่เลือก</option>
+              <option value="upto">สะสมถึงสายที่เลือก</option>
+            </select>
+            <button id="done-wire" type="button" aria-pressed="false">ทำเครื่องหมายว่าเสียบแล้ว</button>
+          </div>
+        </div>
+        <div class="status-line">
+          <p id="selected-wire"></p>
+          <p id="wire-progress"></p>
+        </div>
+        <div class="table-wrap" tabindex="0" aria-label="รายการสายของบอร์ดที่เลือก">
+          <table class="wiring-table">
+            <thead><tr><th>สาย</th><th>เน็ต</th><th>ต้นทาง</th><th>ปลายทาง</th><th>ยาวตัด</th><th>หมายเหตุ</th></tr></thead>
+            <tbody id="wire-rows"></tbody>
+          </table>
+        </div>
+        <details id="local-components"><summary>ตำแหน่งขาอุปกรณ์บนบอร์ดนี้</summary><div id="component-positions"></div></details>
+      </section>
+      <section id="bom" class="section" aria-labelledby="bom-title">
+        <div class="section-title">
+          <div>
+            <h2 id="bom-title">รายการอุปกรณ์และตำแหน่ง IC</h2>
+            <p>หันรอยบากไปทางซ้าย ขา 1 อยู่แถว f ตามตำแหน่งในผัง</p>
+          </div>
+          <div class="downloads"><a href="breadboard-layout.json" download>ข้อมูลผัง (JSON)</a><a href="LAGUS3-Breadboard.pdf" download>ใบงาน (PDF)</a><button id="cut-sheet" type="button">ดาวน์โหลดใบตัดสาย (CSV)</button></div>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>เบอร์ IC (DIP)</th><th>ใช้ของเดิม</th><th>ซื้อเพิ่ม</th><th>ตำแหน่ง</th></tr></thead><tbody id="bom-rows"></tbody></table></div>
+        <details>
+          <summary>อุปกรณ์ประกอบ สาย และโค้ด Arduino</summary>
+          <ul id="parts-list"></ul>
+          <p>ป้อนไฟควบคุม 5 V ให้ Breadboard ตามผัง ต่อ GND ของ Arduino เข้ากราวด์ร่วม และต่อ D8 เข้า CLK</p>
+          <pre id="arduino-code"><code>const int clockPin = 8;
+
+void setup() {
+  pinMode(clockPin, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(clockPin, HIGH);
+  delay(125);
+  digitalWrite(clockPin, LOW);
+  delay(125);
+}</code></pre>
+          <button id="copy-arduino" type="button">คัดลอกโค้ด Arduino</button>
+          <span id="copy-status" role="status"></span>
+        </details>
+      </section>
+      <section id="bench" class="section" aria-labelledby="bench-title">
+        <div class="section-title">
+          <div>
+            <h2 id="bench-title">จำลองการเคาะ Morse ที่ 4 Hz</h2>
+            <p>กดค้าง 300–500 ms สำหรับ DOT และ 1.1–1.5 s สำหรับ DASH เว้นประมาณ 2.5 s จบตัวอักษร</p>
+          </div>
+          <button id="bench-clock" type="button" aria-pressed="false">เริ่ม Clock</button>
+        </div>
+        <div class="bench-controls">
+          <button id="bench-key" class="primary" type="button" aria-pressed="false">กด Morse<br><small>กดค้าง หรือใช้ Space เมื่อปุ่มนี้มีโฟกัส</small></button>
+          <button id="play-n" type="button">ทดสอบ N</button>
+          <button id="play-c" type="button">ทดสอบ C</button>
+          <button id="play-e" type="button">ทดสอบ E</button>
+          <button id="bench-reset" type="button">Reset</button>
+        </div>
+        <div id="bench-readout" class="bench-readout"></div>
+        <div class="scope-wrap"><canvas id="scope" width="1040" height="264" role="img" aria-label="กราฟ CLK, Morse, PULSE, X1, X0, LED N และ LED C"></canvas></div>
+      </section>
+      <section class="section bring-up" aria-labelledby="check-title">
+        <h2 id="check-title">ลำดับตรวจบนโต๊ะ</h2>
+        <ol>
+          <li>ก่อนจ่ายไฟ วัดความต่อเนื่องของรางทุกส่วนและตรวจว่า +5 V ไม่ต่อถึง GND</li>
+          <li>วัดแรงดันที่ขาไฟของ IC ทั้ง 24 ตัว แล้วตรวจ CLK 4 Hz และ Reset</li>
+          <li>วัด Morse, PULSE, X1 และ X0 ตอนปล่อยปุ่มและตอนเว้นท้ายตัวอักษร</li>
+          <li>ส่ง N และ C ให้ไฟติดหลัง END จากนั้นกด DOT หรือ DASH ตัวถัดไปค้างไว้ ตรวจว่าไฟดับหลังรับสัญลักษณ์ แล้วทดสอบตัวผิดและ Reset</li>
+        </ol>
+        <p>ไฟที่เห็นในเว็บเป็นผลจำลองดิจิทัล บันทึกค่าที่วัดจากอุปกรณ์ในรายงานแยกได้</p>
+        <a href="TEST-RESULTS.md" target="_blank" rel="noopener">อ่านผลทดสอบ</a>
+      </section>
+    </div>
+    <section id="print-kit-content" aria-label="ใบงานประกอบ">
+      <h1>ใบงานต่อ Breadboard LAGUS3</h1>
+      <p id="print-count"></p>
+      <ul id="print-bom"></ul>
+      <div id="print-boards"></div>
+    </section>
+  </main>
+</body>
+</html>
